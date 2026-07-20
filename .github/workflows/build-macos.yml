@@ -1,0 +1,47 @@
+name: Build strongSwan macOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout strongSwan
+        run: |
+          git clone https://github.com/strongswan/strongswan.git
+          cd strongswan
+          git checkout 6.0.6
+
+      - name: Install deps
+        run: |
+          brew install autoconf automake libtool pkg-config gmp openssl@3 bison gettext
+
+      - name: Configure and build
+        working-directory: strongswan
+        run: |
+          export PATH="/opt/homebrew/opt/bison/bin:/opt/homebrew/opt/openssl@3/bin:$PATH"
+          export ACLOCAL_PATH="/opt/homebrew/share/aclocal"
+          export PKG_CONFIG_PATH="/opt/homebrew/opt/openssl@3/lib/pkgconfig"
+          export CPPFLAGS="-I/opt/homebrew/opt/openssl@3/include"
+          export LDFLAGS="-L/opt/homebrew/opt/openssl@3/lib"
+          export YACC="/opt/homebrew/opt/bison/bin/bison -y"
+
+          ./autogen.sh
+          ./configure \
+            --disable-kernel-netlink \
+            --enable-kernel-pfroute \
+            --enable-kernel-pfkey \
+            --disable-gmp --enable-openssl \
+            --enable-osx-attr \
+            --disable-scripts \
+            --enable-vici --enable-swanctl \
+            --prefix=/usr/local
+          make -j$(sysctl -n hw.ncpu)
+          make DESTDIR=$(pwd)/install install
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: strongswan-macos-build
+          path: strongswan/install/
