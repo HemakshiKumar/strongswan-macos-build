@@ -26,6 +26,7 @@ jobs:
           export CPPFLAGS="-I/opt/homebrew/opt/openssl@3/include"
           export LDFLAGS="-L/opt/homebrew/opt/openssl@3/lib"
           export YACC="/opt/homebrew/opt/bison/bin/bison -y"
+          export CFLAGS="-Wno-error=deprecated-non-prototype"
 
           ./autogen.sh
           ./configure \
